@@ -1,0 +1,400 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Core Models
+// ============================================================================
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String
+  avatarUrl     String?
+  passwordHash  String
+  preferences   Json      @default("{}")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  devices       Device[]
+  socialAccounts SocialAccount[]
+  memories      MemoryEntry[]
+  conversations Conversation[]
+  calls         Call[]
+  skills        UserSkill[]
+
+  @@index([email])
+}
+
+model Device {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  platform      DevicePlatform
+  pushToken     String?
+  lastActiveAt  DateTime  @default(now())
+  capabilities  String[]  @default([])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([pushToken])
+}
+
+enum DevicePlatform {
+  ios
+  android
+  web
+  windows
+  macos
+  linux
+}
+
+// ============================================================================
+// Social Media Models
+// ============================================================================
+
+model SocialAccount {
+  id                String        @id @default(uuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform          SocialPlatform
+  platformUserId    String
+  username          String
+  displayName       String
+  avatarUrl         String?
+  accessTokenEnc    String        // Encrypted
+  refreshTokenEnc   String?       // Encrypted
+  tokenExpiresAt    DateTime?
+  scopes            String[]      @default([])
+  isActive          Boolean       @default(true)
+  connectedAt       DateTime      @default(now())
+  lastSyncedAt      DateTime?
+  metadata          Json          @default("{}")
+
+  messages          SocialMessage[]
+  conversations     SocialConversation[]
+  posts             SocialPost[]
+  notifications     SocialNotification[]
+
+  @@unique([platform, platformUserId])
+  @@index([userId])
+  @@index([platform])
+}
+
+enum SocialPlatform {
+  twitter
+  instagram
+  linkedin
+  facebook
+  discord
+  telegram
+  whatsapp
+  reddit
+  youtube
+  tiktok
+  threads
+  bluesky
+  mastodon
+}
+
+model SocialMessage {
+  id                  String        @id @default(uuid())
+  accountId           String
+  account             SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  platform            SocialPlatform
+  platformMessageId   String
+  conversationId      String
+  direction           MessageDirection
+  fromId              String
+  fromUsername        String
+  fromDisplayName     String
+  fromAvatarUrl       String?
+  toParticipants      Json          // Array of {id, username, displayName}
+  content             String
+  media               Json?         // Array of media objects
+  metadata            Json          @default("{}")
+  sentAt              DateTime
+  receivedAt          DateTime?
+  readAt              DateTime?
+  isRead              Boolean       @default(false)
+  isArchived          Boolean       @default(false)
+  aiDraft             String?
+  aiDraftApproved     Boolean?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([accountId])
+  @@index([conversationId])
+  @@index([platformMessageId])
+  @@index([sentAt])
+  @@index([isRead])
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+model SocialConversation {
+  id                      String        @id @default(uuid())
+  accountId               String
+  account                 SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  platform                SocialPlatform
+  platformConversationId  String
+  title                   String?
+  participants            Json          // Array of participant objects
+  lastMessageAt           DateTime
+  unreadCount             Int           @default(0)
+  isPinned                Boolean       @default(false)
+  isArchived              Boolean       @default(false)
+  metadata                Json          @default("{}")
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  messages                SocialMessage[]
+
+  @@unique([accountId, platformConversationId])
+  @@index([accountId])
+  @@index([lastMessageAt])
+}
+
+model SocialPost {
+  id              String        @id @default(uuid())
+  accountId       String
+  account         SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  platform        SocialPlatform
+  platformPostId  String?
+  content         String
+  media           Json?         // Array of media objects
+  status          PostStatus    @default(draft)
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  metrics         Json?         // {likes, comments, shares, views, engagementRate}
+  aiGenerated     Boolean       @default(false)
+  aiPrompt        String?
+  metadata        Json          @default("{}")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([accountId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+enum PostStatus {
+  draft
+  scheduled
+  publishing
+  published
+  failed
+}
+
+model SocialNotification {
+  id            String        @id @default(uuid())
+  accountId     String
+  account       SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  platform      SocialPlatform
+  type          NotificationType
+  title         String
+  body          String
+  actionUrl     String?
+  priority      NotificationPriority @default(normal)
+  isRead        Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  metadata      Json          @default("{}")
+
+  @@index([accountId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+enum NotificationType {
+  mention
+  reply
+  like
+  follow
+  dm
+  comment
+  repost
+  quote
+  live_start
+  story_mention
+}
+
+enum NotificationPriority {
+  low
+  normal
+  high
+  urgent
+}
+
+// ============================================================================
+// Voice/Calling Models
+// ============================================================================
+
+model Call {
+  id                String      @id @default(uuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  direction         CallDirection
+  state             CallState   @default(idle)
+  remoteUserId      String?
+  remoteUserName    String?
+  remoteAvatarUrl   String?
+  channelName       String
+  token             String
+  startedAt         DateTime    @default(now())
+  connectedAt       DateTime?
+  endedAt           DateTime?
+  duration          Int?        // seconds
+  recordingUrl      String?
+  transcript        String?
+  metadata          Json        @default("{}")
+
+  @@index([userId])
+  @@index([state])
+  @@index([startedAt])
+}
+
+enum CallDirection {
+  incoming
+  outgoing
+}
+
+enum CallState {
+  idle
+  incoming
+  outgoing
+  connecting
+  connected
+  hold
+  ending
+  ended
+  failed
+}
+
+// ============================================================================
+// Memory/Context Models
+// ============================================================================
+
+model MemoryEntry {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        MemoryType
+  content     String
+  embedding   Bytes?    // Vector embedding for semantic search
+  metadata    Json      @default("{}")
+  importance  Float     @default(0.5)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expiresAt   DateTime?
+
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+enum MemoryType {
+  conversation
+  fact
+  preference
+  task
+  contact
+  event
+}
+
+model Conversation {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId       String    @unique
+  messages        Json      // Array of LLMMessage
+  activeSkills    String[]  @default([])
+  currentTask     String?
+  entities        Json      @default("{}")
+  summary         String?
+  tokenCount      Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([sessionId])
+  @@index([updatedAt])
+}
+
+// ============================================================================
+// Skills/Plugins Models
+// ============================================================================
+
+model Skill {
+  id            String    @id @default(uuid())
+  name          String    @unique
+  description   String
+  version       String
+  author        String
+  capabilities  String[]  @default([])
+  config        Json      @default("{}")
+  enabled       Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  users         UserSkill[]
+}
+
+model UserSkill {
+  id        String  @id @default(uuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  config    Json    @default("{}")
+  enabled   Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, skillId])
+  @@index([userId])
+}
+
+// ============================================================================
+// System Models
+// ============================================================================
+
+model ApiKey {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  keyHash     String    // Hashed API key
+  permissions String[]  @default([])
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@index([keyHash])
+}
+
+model AuditLog {
+  id        String    @id @default(uuid())
+  userId    String?
+  action    String
+  resource  String
+  resourceId String?
+  metadata  Json      @default("{}")
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
