@@ -21,7 +21,6 @@ export default defineConfig({
         'zustand',
         'lucide-react',
         'clsx',
-        '@tauri-apps/api',
       ],
     },
   },

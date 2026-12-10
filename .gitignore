@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+desktop/node_modules/
+server/node_modules/
+shared/node_modules/
+
+# Build outputs
+desktop/dist/
+dist/
+build/
+*.log
+.npm-debug.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tauri
+desktop/src-tauri/target/
+
+# Misc
+*.zip
+*.7z
+*.rar
