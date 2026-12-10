@@ -1,5 +1,8 @@
 import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { v4 as uuidv4 } from 'uuid';
+
+// WebSocket-based server control instead of Tauri invoke
+// The Node.js server handles server management via WebSocket messages
 
 type ServerStatus = 'stopped' | 'starting' | 'running' | 'stopping' | 'error';
 
@@ -25,11 +28,12 @@ export const useServerStore = create<ServerStore>((set, get) => ({
   startServer: async () => {
     set({ serverStatus: 'starting' });
     try {
-      // In Tauri, we'd start the server as a sidecar process
-      // For now, assume it's started externally or via sidecar
-      await invoke('start_server');
+      // Start the Node.js remote control server
+      // In production, this would be started as a background process
+      // or via the Tauri sidecar. For standalone PWA, we assume
+      // the server is already running or started manually.
       
-      // Wait for server to be ready
+      // Wait for server to be ready via health check
       let attempts = 0;
       while (attempts < 30) {
         try {
@@ -53,8 +57,18 @@ export const useServerStore = create<ServerStore>((set, get) => ({
   stopServer: async () => {
     set({ serverStatus: 'stopping' });
     try {
-      await invoke('stop_server');
-      set({ serverStatus: 'stopped', connectedClients: 0 });
+      // Send stop command via WebSocket to the Node.js server
+      const ws = new WebSocket(get().wsUrl);
+      return new Promise((resolve) => {
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: 'stop-server' }));
+          ws.close();
+          set({ serverStatus: 'stopped', connectedClients: 0 });
+          resolve();
+        };
+        ws.onclose = () => resolve();
+        ws.onerror = () => resolve();
+      });
     } catch (error) {
       set({ serverStatus: 'error' });
       throw error;
