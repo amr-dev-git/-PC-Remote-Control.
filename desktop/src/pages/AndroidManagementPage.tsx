@@ -253,7 +253,7 @@ export function AndroidManagementPage() {
                     </Button>
                   </div>
                 </div>
-              ) : if (selectedDevice && deviceDetails[selectedDevice]) {
+              ) : (selectedDevice && deviceDetails[selectedDevice] ? (
                 <DeviceDetailPanel
                   device={deviceDetails[selectedDevice]}
                   onRemoteControl={() => console.log('Starting remote control...')}
@@ -264,12 +264,12 @@ export function AndroidManagementPage() {
                   onFileTransfer={() => console.log('Starting file transfer...')}
                   onCallManage={() => console.log('Starting call management...')}
                 />
-              } else {
+              ) : (
                 <div className="p-4 text-muted-foreground text-center">
                   <Info className="h-6 w-6 mx-auto mb-2" />
                   <p>Select a device from the list to view details</p>
                 </div>
-              }
+              )
             </div>
           </div>
         )}
