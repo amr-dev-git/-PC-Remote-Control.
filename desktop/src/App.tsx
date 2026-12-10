@@ -9,7 +9,7 @@ import { MemoryPage } from './pages/MemoryPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { EndpointCentralPage } from './pages/EndpointCentralPage';
-import { AndroidManagementPage } from './pages/AndroidManagementPage';
+import { RemoteControlPage } from './pages/RemoteControlPage';
 import { LoginPage } from './pages/LoginPage';
 import { useAuthStore } from './stores/authStore';
 import { useServerStore } from './stores/serverStore';
@@ -48,7 +48,7 @@ function App() {
             <Route path="/skills" element={isAuthenticated ? <SkillsPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings" element={isAuthenticated ? <SettingsPage /> : <Navigate to="/login" replace />} />
             <Route path="/endpoint-central" element={isAuthenticated ? <EndpointCentralPage /> : <Navigate to="/login" replace />} />
-            <Route path="/android-management" element={isAuthenticated ? <AndroidManagementPage /> : <Navigate to="/login" replace />} />
+            <Route path="/remote-control" element={isAuthenticated ? <RemoteControlPage /> : <Navigate to="/login" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
