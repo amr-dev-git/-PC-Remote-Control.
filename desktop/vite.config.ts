@@ -10,8 +10,20 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: '../dist',
+    outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      external: [
+        '@tanstack/react-query',
+        'react',
+        'react-dom', 
+        'react-router-dom',
+        'zustand',
+        'lucide-react',
+        'clsx',
+        '@tauri-apps/api',
+      ],
+    },
   },
   server: {
     port: 1420,
