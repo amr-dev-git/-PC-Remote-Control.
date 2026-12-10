@@ -219,7 +219,7 @@ export function AndroidManagementPage() {
             <div className="lg:col-span-4 space-y-4">
               {view === 'device-list' ? (
                 <div>
-                  <h3 className="font-semibold text-lg mb-3">Quick Actions</h3>
+                  <h3 className="font-semibold text-lg mb-3">Full Management Controls</h3>
                   <div className="grid grid-cols-2 gap-2">
                     <Button size="sm" onClick={() => setSelectedDevice(devices[0].id)}>
                       View {devices[0].name}
@@ -236,6 +236,22 @@ export function AndroidManagementPage() {
                       Lock Device
                     </Button>
                   </div>
+                  <div className="grid grid-cols-2 gap-2 mt-3">
+                    <Button size="sm" variant="info" onClick={() => console.log('Screen mirroring')}>
+                      <Camera className="mr-1 h-3 w-3" /> Mirror
+                    </Button>
+                    <Button size="sm" variant="success" onClick={() => console.log('Notification mirroring')}>
+                      <Notify className="mr-1 h-3 w-3" /> Notifs
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 mt-3">
+                    <Button size="sm" variant="warning" onClick={() => console.log('File transfer')}>
+                      <Document className="mr-1 h-3 w-3" /> Transfer
+                    </Button>
+                    <Button size="sm" variant="primary" onClick={() => console.log('Call management')}>
+                      <PhoneCall className="mr-1 h-3 w-3" /> Calls
+                    </Button>
+                  </div>
                 </div>
               ) : if (selectedDevice && deviceDetails[selectedDevice]) {
                 <DeviceDetailPanel
@@ -243,6 +259,10 @@ export function AndroidManagementPage() {
                   onRemoteControl={() => console.log('Starting remote control...')}
                   onViewStats={() => console.log('Viewing device stats...')}
                   onTakeControl={() => console.log('Taking control...')}
+                  onScreenMirror={() => console.log('Starting screen mirroring...')}
+                  onNotifyMirror={() => console.log('Starting notification mirroring...')}
+                  onFileTransfer={() => console.log('Starting file transfer...')}
+                  onCallManage={() => console.log('Starting call management...')}
                 />
               } else {
                 <div className="p-4 text-muted-foreground text-center">
@@ -263,9 +283,13 @@ interface DeviceDetailPanelProps {
   onRemoteControl: () => void;
   onViewStats: () => void;
   onTakeControl: () => void;
+  onScreenMirror: () => void;
+  onNotifyMirror: () => void;
+  onFileTransfer: () => void;
+  onCallManage: () => void;
 }
 
-function DeviceDetailPanel({ device, onRemoteControl, onViewStats, onTakeControl }: DeviceDetailPanelProps) {
+function DeviceDetailPanel({ device, onRemoteControl, onViewStats, onTakeControl, onScreenMirror, onNotifyMirror, onFileTransfer, onCallManage }: DeviceDetailPanelProps) {
   return (
     <div>
       <h3 className="font-semibold text-lg mb-4">Device: {device.name}</h3>
@@ -313,15 +337,27 @@ function DeviceDetailPanel({ device, onRemoteControl, onViewStats, onTakeControl
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <Button size="sm" onClick={onRemoteControl} className="col-span-3">
-          <Mic className="mr-2 h-4 w-4" /> Remote Control
+      <div className="grid grid-cols-4 gap-3 mb-4">
+        <Button size="sm" onClick={onRemoteControl} className="col-span-1">
+          <Mic className="mr-1 h-3 w-3" /> Remote
         </Button>
-        <Button size="sm" onClick={onViewStats} className="col-span-2">
-          <BarChart className="mr-2 h-4 w-4" /> Stats
+        <Button size="sm" onClick={onViewStats} className="col-span-1">
+          <BarChart className="mr-1 h-3 w-3" /> Stats
         </Button>
-        <Button size="sm" onClick={onTakeControl} className="col-span-2">
-          <Key className="mr-2 h-4 w-4" /> Take Control
+        <Button size="sm" onClick={onTakeControl} className="col-span-1">
+          <Key className="mr-1 h-3 w-3" /> Control
+        </Button>
+        <Button size="sm" variant="info" onClick={onScreenMirror} className="col-span-1">
+          <Camera className="mr-1 h-3 w-3" /> Mirror
+        </Button>
+        <Button size="sm" variant="success" onClick={onNotifyMirror} className="col-span-1">
+          <Notify className="mr-1 h-3 w-3" /> Notif.
+        </Button>
+        <Button size="sm" variant="warning" onClick={onFileTransfer} className="col-span-1">
+          <Document className="mr-1 h-3 w-3" /> File
+        </Button>
+        <Button size="sm" variant="primary" onClick={onCallManage} className="col-span-1">
+          <PhoneCall className="mr-1 h-3 w-3" /> Calls
         </Button>
       </div>
 
