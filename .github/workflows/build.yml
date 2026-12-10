@@ -8,7 +8,13 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # Ubuntu is required here: this repo's name ends with '.' ("-PC-Remote-Control."),
+    # which Windows runners cannot use as a directory name:
+    #   Directory 'D:\a\-PC-Remote-Control.\-PC-Remote-Control.' does not exist
+    # The Vite `build:ci` output is platform-independent, so Ubuntu is fine.
+    # To use windows-latest again, rename the repo to e.g. "PC-Remote-Control"
+    # (GitHub repo Settings -> General -> Repository name).
+    runs-on: ubuntu-latest
 
     steps:
     - name: Checkout Code
