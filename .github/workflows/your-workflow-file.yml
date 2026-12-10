@@ -1,0 +1,9 @@
+    - name: Install dependencies
+      run: npm install
+
+    # Add this step:
+    - name: Install webpack-cli
+      run: npm install -D webpack-cli
+
+    - name: Build
+      run: npm run build # or your build command
